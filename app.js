@@ -1,6 +1,6 @@
 // Waitlist endpoint config (Formspree: https://formspree.io/f/xxxx or Google Apps Script URL)
 // Leave empty to save locally + export CSV only.
-const WAITLIST_ENDPOINT = "";
+const WAITLIST_ENDPOINT = "https://formspree.io/f/maejanka";
 
 const fmt = (n) => Math.round(n).toLocaleString("ko-KR");
 const toastEl = document.getElementById("toast");
