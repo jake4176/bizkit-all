@@ -1,3 +1,7 @@
+// Waitlist endpoint config (Formspree: https://formspree.io/f/xxxx or Google Apps Script URL)
+// Leave empty to save locally + export CSV only.
+const WAITLIST_ENDPOINT = "";
+
 const fmt = (n) => Math.round(n).toLocaleString("ko-KR");
 const toastEl = document.getElementById("toast");
 function toast(msg) {
@@ -503,25 +507,79 @@ document.querySelectorAll("[data-plan]").forEach((btn) => {
   });
 });
 
+function renderWaitlist() {
+  const el = document.getElementById("wl-list");
+  if (!el) return;
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("bizkit_all_waitlist_v1") || "[]"); } catch {}
+  if (!list.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `
+    <div style="margin-top:16px;font-size:12.5px;font-weight:700;color:var(--ink-3)">최근 저장된 신청 (${list.length}건)</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+      ${list.slice(0, 5).map(r => `<div style="padding:10px 12px;border-radius:10px;background:var(--bg);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span><strong>${r.plan}</strong> · ${r.ind} · ${r.contact}</span><span style="color:var(--ink-3)">${(r.at || "").slice(0, 10)}</span></div>`).join("")}
+    </div>
+  `;
+}
+
 document.getElementById("wl-submit")?.addEventListener("click", async () => {
   const plan = document.getElementById("wl-plan").value.trim();
   const ind = document.getElementById("wl-ind").value.trim();
   const contact = document.getElementById("wl-contact").value.trim();
   const pain = document.getElementById("wl-pain").value.trim();
   if (!contact) return toast("연락처 또는 이메일을 입력해 주세요.");
-  const summary = `[BizKit All 신청]\n플랜: ${plan}\n업종: ${ind}\n연락처: ${contact}\n불편한 점: ${pain || "(미입력)"}`;
+
+  const entry = { plan, ind, contact, pain, at: new Date().toISOString() };
   try {
     const list = JSON.parse(localStorage.getItem("bizkit_all_waitlist_v1") || "[]");
-    list.unshift({ plan, ind, contact, pain, at: new Date().toISOString() });
+    list.unshift(entry);
     localStorage.setItem("bizkit_all_waitlist_v1", JSON.stringify(list));
   } catch {}
+  renderWaitlist();
+
+  const summary = `[BizKit All 신청]\n플랜: ${plan}\n업종: ${ind}\n연락처: ${contact}\n불편한 점: ${pain || "(미입력)"}`;
   const st = document.getElementById("wl-status");
+  let sentRemote = false;
+
+  if (WAITLIST_ENDPOINT) {
+    try {
+      const res = await fetch(WAITLIST_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(entry)
+      });
+      sentRemote = res.ok;
+    } catch { sentRemote = false; }
+  }
+
   if (st) {
     st.hidden = false;
-    st.textContent = "신청 내용이 이 브라우저에 저장되었고, 클립보드에 복사되었습니다.";
+    st.textContent = sentRemote
+      ? "신청이 정상적으로 접수되었습니다. 감사합니다."
+      : (WAITLIST_ENDPOINT
+        ? "외부 전송에 실패하여 이 브라우저에 임시 저장했습니다. 복사된 내용을 메일/카톡으로 보내주세요."
+        : "신청 내용을 이 브라우저에 저장하고 복사했습니다. (SETUP_WAITLIST.md에 따라 Formspree/구글시트 주소를 넣으면 자동 수집됩니다.)");
   }
   try { await navigator.clipboard.writeText(summary); } catch {}
-  toast("신청 내용을 저장·복사했어요.");
+  document.getElementById("wl-contact").value = "";
+  document.getElementById("wl-pain").value = "";
+  toast(sentRemote ? "대기열에 정상 접수되었어요." : "신청 내용을 저장·복사했어요.");
+});
+
+document.getElementById("wl-export")?.addEventListener("click", () => {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("bizkit_all_waitlist_v1") || "[]"); } catch {}
+  if (!list.length) return toast("아직 저장된 신청 내역이 없습니다.");
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = "\uFEFF" + [
+    ["일시", "플랜", "업종", "연락처", "불편한 점"].join(","),
+    ...list.map(r => [r.at, r.plan, r.ind, r.contact, r.pain].map(esc).join(","))
+  ].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+  a.download = "bizkit-all-waitlist.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("CSV 파일을 내려받았어요.");
 });
 
 calcBakery();
@@ -529,3 +587,4 @@ calcElectric();
 calcGeneric();
 applyIndustry("bakery");
 renderVault();
+renderWaitlist();
