@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jake4176.github.io/bizkit-all/sitemap.xml
