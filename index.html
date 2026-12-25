@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BizKit All — 전 업종 사장님 공용 실무 툴킷</title>
+  <meta name="description" content="전기·조명, 베이커리·카페, 음식점, 쇼핑몰·공방, 미용·뷰티 등 모든 업종이 함께 쓰는 중립 원가·마진·손익분기·견적서·체크리스트 웹앱." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <div class="brand-text">
+        <strong>BizKit All</strong>
+        <small>전 업종 사장님 공용 실무 툴킷</small>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span class="pill">전기 · 베이커리 · 매장 · 쇼핑몰 · 뷰티</span>
+      <span class="pill subtle">중립 · 오프라인 작동</span>
+    </div>
+  </header>
+
+  <section class="industry-bar" aria-label="업종 선택">
+    <div class="industry-inner">
+      <span class="ind-label">업종 프리셋</span>
+      <div class="ind-chips" id="industry-chips">
+        <button class="ind-chip active" data-ind="bakery" type="button">베이커리 · 카페</button>
+        <button class="ind-chip" data-ind="electric" type="button">전기 · 조명 · 설비</button>
+        <button class="ind-chip" data-ind="food" type="button">음식점 · 매장</button>
+        <button class="ind-chip" data-ind="shop" type="button">쇼핑몰 · 공방</button>
+        <button class="ind-chip" data-ind="beauty" type="button">미용 · 뷰티 · 서비스</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tab-bar" role="tablist" aria-label="도구 선택">
+    <button class="tab active" data-tab="margin" role="tab" aria-selected="true">원가 · 마진 계산</button>
+    <button class="tab" data-tab="bep" role="tab" aria-selected="false">손익분기 · 목표매출</button>
+    <button class="tab" data-tab="special" role="tab" aria-selected="false" id="tab-special-btn">업종 전용 계산기</button>
+    <button class="tab" data-tab="quote" role="tab" aria-selected="false">간편 견적서 · 주문서</button>
+    <button class="tab" data-tab="check" role="tab" aria-selected="false">체크리스트</button>
+  </nav>
+
+  <main class="container">
+    <!-- 1. 원가 · 마진 · 판매가 -->
+    <section class="panel active" id="tab-margin">
+      <div class="panel-head">
+        <h1>원가 · 마진 · 판매가 계산기</h1>
+        <p id="margin-desc">재료비·포장비·수수료를 반영해 실제 남는 순이익과 마진율을 바로 확인하세요.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>금액 입력</h2>
+          <div class="form-grid">
+            <label>재료 · 매입 원가 (원)
+              <input type="number" id="m-cost" value="1800" min="0" step="100" />
+            </label>
+            <label>포장 · 부자재 · 기타 (원)
+              <input type="number" id="m-pack" value="350" min="0" step="50" />
+            </label>
+            <label>카드 · 플랫폼 수수료 (%)
+              <input type="number" id="m-fee" value="3.5" min="0" max="50" step="0.5" />
+            </label>
+            <label>판매가 (원)
+              <input type="number" id="m-price" value="4800" min="0" step="100" />
+            </label>
+          </div>
+          <div class="quick-row">
+            <span class="mini-label">목표 마진율로 판매가 역산:</span>
+            <button type="button" class="qchip" data-target-margin="35">35%</button>
+            <button type="button" class="qchip" data-target-margin="50">50%</button>
+            <button type="button" class="qchip" data-target-margin="60">60%</button>
+            <button type="button" class="qchip" data-target-margin="70">70%</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>수익 결과</h2>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <small>총 원가 (수수료 포함)</small>
+              <strong id="out-m-totalcost">0 원</strong>
+            </div>
+            <div class="kpi highlight">
+              <small>1개당 순이익</small>
+              <strong id="out-m-profit">0 원</strong>
+            </div>
+            <div class="kpi">
+              <small>마진율 (판매가 대비)</small>
+              <strong id="out-m-rate">0%</strong>
+            </div>
+            <div class="kpi">
+              <small>원가율 (낮을수록 유리)</small>
+              <strong id="out-m-costrate">0%</strong>
+            </div>
+          </div>
+          <div class="notice" id="out-m-tip">판매가와 수수료를 바꿔 가며 적정 마진 구간을 확인하세요.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 손익분기점 (BEP) -->
+    <section class="panel" id="tab-bep">
+      <div class="panel-head">
+        <h1>월 손익분기점(BEP) · 목표 매출 계산기</h1>
+        <p>월 고정비(월세·인건비·구독료)를 메우기 위해 하루에 몇 건 팔아야 하는지 계산합니다.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>고정비 · 단가 입력</h2>
+          <div class="form-grid">
+            <label>월 고정비 (원)
+              <input type="number" id="b-fixed" value="4500000" min="0" step="100000" />
+            </label>
+            <label>평균 객단가 / 판매가 (원)
+              <input type="number" id="b-price" value="8500" min="100" step="500" />
+            </label>
+            <label>변동비율 (원가·수수료 %)
+              <input type="number" id="b-var" value="38" min="1" max="95" step="1" />
+            </label>
+            <label>월 영업일수 (일)
+              <input type="number" id="b-days" value="25" min="1" max="31" step="1" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>손익분기 결과</h2>
+          <div class="kpi-grid">
+            <div class="kpi highlight">
+              <small>월 손익분기 매출</small>
+              <strong id="out-b-sales">0 원</strong>
+            </div>
+            <div class="kpi">
+              <small>월 필요 판매 건수</small>
+              <strong id="out-b-monthqty">0 건</strong>
+            </div>
+            <div class="kpi">
+              <small>일 평균 목표 매출</small>
+              <strong id="out-b-daysales">0 원</strong>
+            </div>
+            <div class="kpi">
+              <small>일 필요 판매 건수</small>
+              <strong id="out-b-dayqty">0 건</strong>
+            </div>
+          </div>
+          <div class="notice">변동비율을 낮추거나 객단가를 조금 올리면 손익분기 건수가 크게 줄어듭니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 업종 전용 계산기 (동적 전환) -->
+    <section class="panel" id="tab-special">
+      <div class="panel-head">
+        <h1 id="sp-title">업종 전용 계산기</h1>
+        <p id="sp-desc">선택한 업종에 맞춰 가장 자주 쓰는 계산기가 자동으로 열립니다.</p>
+      </div>
+
+      <!-- Bakery Recipe / Baker's % -->
+      <div class="special-view" id="sp-bakery">
+        <div class="grid-2">
+          <div class="card">
+            <h2>베이커스 % 배합 입력 (밀가루 = 100%)</h2>
+            <div class="form-grid">
+              <label>기준 밀가루 양 (g)
+                <input type="number" id="bk-flour" value="1000" min="50" step="50" />
+              </label>
+              <label>물 · 우유 (%)
+                <input type="number" id="bk-water" value="65" min="0" max="120" step="1" />
+              </label>
+              <label>버터 · 오일 (%)
+                <input type="number" id="bk-butter" value="15" min="0" max="100" step="1" />
+              </label>
+              <label>설탕 (%)
+                <input type="number" id="bk-sugar" value="10" min="0" max="100" step="1" />
+              </label>
+              <label>소금 (%)
+                <input type="number" id="bk-salt" value="2" min="0" max="10" step="0.2" />
+              </label>
+              <label>드라이 이스트 (%)
+                <input type="number" id="bk-yeast" value="1.5" min="0" max="10" step="0.1" />
+              </label>
+            </div>
+          </div>
+          <div class="card">
+            <h2>환산 중량 (g)</h2>
+            <div class="kpi-grid" id="bk-out"></div>
+            <div class="notice">기준 밀가루(g)만 바꾸면 모든 부재료가 비율 그대로 즉시 환산됩니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Electric V/A/W + SMPS -->
+      <div class="special-view" id="sp-electric" hidden>
+        <div class="grid-2">
+          <div class="card">
+            <h2>전력 · 소켓 한도 계산 (250V 표기 vs 220V 실사용)</h2>
+            <div class="form-grid">
+              <label>표기 전압 (V)
+                <input type="number" id="el-vl" value="250" min="1" step="1" />
+              </label>
+              <label>실사용 전압 (V)
+                <input type="number" id="el-vr" value="220" min="1" step="1" />
+              </label>
+              <label>전류 (A)
+                <input type="number" id="el-a" value="6" min="0.1" step="0.1" />
+              </label>
+              <label>라인조명 길이 × W/m (선택)
+                <input type="number" id="el-strip-w" value="96" min="0" step="1" />
+              </label>
+            </div>
+          </div>
+          <div class="card">
+            <h2>계산 결과</h2>
+            <div class="kpi-grid" id="el-out"></div>
+            <div class="notice warn">소켓·어댑터 최대 한도는 권장 사용값이 아닙니다. 등기구·어댑터 허용전력 표시가 항상 우선합니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Generic Discount / Net Payout -->
+      <div class="special-view" id="sp-generic" hidden>
+        <div class="grid-2">
+          <div class="card">
+            <h2>할인 · 쿠폰 · 실수령액 계산기</h2>
+            <div class="form-grid">
+              <label>정가 (원)
+                <input type="number" id="gn-price" value="30000" min="0" step="500" />
+              </label>
+              <label>할인율 (%)
+                <input type="number" id="gn-disc" value="15" min="0" max="90" step="1" />
+              </label>
+              <label>정액 쿠폰 (원)
+                <input type="number" id="gn-coupon" value="2000" min="0" step="500" />
+              </label>
+              <label>플랫폼 · 결제 수수료 (%)
+                <input type="number" id="gn-fee" value="5.5" min="0" max="50" step="0.5" />
+              </label>
+            </div>
+          </div>
+          <div class="card">
+            <h2>실수령 결과</h2>
+            <div class="kpi-grid" id="gn-out"></div>
+            <div class="notice">프로모션·쿠폰·플랫폼 수수료까지 뺀 진짜 통장 입금액을 미리 확인하세요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 전 업종 간편 견적서 / 주문서 -->
+    <section class="panel" id="tab-quote">
+      <div class="panel-head">
+        <h1>전 업종 간편 견적서 · 주문서 생성기</h1>
+        <p>업체 상호와 항목을 자유롭게 수정해 카톡/문자 텍스트 복사 또는 PDF 인쇄로 바로 보내세요.</p>
+      </div>
+      <div class="card">
+        <div class="form-grid-4">
+          <label>상호명 (자유 입력)
+            <input type="text" id="q-company" value="OO베이커리" />
+          </label>
+          <label>연락처
+            <input type="text" id="q-phone" placeholder="예: 010-0000-0000" />
+          </label>
+          <label>고객명 / 현장명
+            <input type="text" id="q-site" value="행사 단체 주문" />
+          </label>
+          <label>작성일자
+            <input type="date" id="q-date" />
+          </label>
+        </div>
+
+        <div class="table-wrap">
+          <table class="quote-table">
+            <thead>
+              <tr>
+                <th>품목 / 내용</th>
+                <th>규격 · 메모</th>
+                <th class="num">수량</th>
+                <th class="num">단가(원)</th>
+                <th class="num">금액(원)</th>
+                <th class="act">삭제</th>
+              </tr>
+            </thead>
+            <tbody id="quote-body"></tbody>
+          </table>
+        </div>
+
+        <div class="quote-toolbar">
+          <div class="left-acts">
+            <button type="button" class="btn secondary" id="q-add">+ 항목 추가</button>
+            <label class="inline-check">
+              <input type="checkbox" id="q-vat" checked /> 부가세(10%) 포함 계산
+            </label>
+          </div>
+          <div class="totals">
+            <div><span>공급가액</span> <strong id="q-sub">0 원</strong></div>
+            <div><span>부가세(10%)</span> <strong id="q-tax">0 원</strong></div>
+            <div class="grand"><span>합계</span> <strong id="q-total">0 원</strong></div>
+          </div>
+        </div>
+
+        <div class="quote-actions">
+          <button type="button" class="btn primary" id="q-copy">카톡/문자용 텍스트 복사</button>
+          <button type="button" class="btn secondary" id="q-print">인쇄 / PDF 저장</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 업종별 체크리스트 -->
+    <section class="panel" id="tab-check">
+      <div class="panel-head">
+        <h1 id="chk-title">오픈 · 작업 전 체크리스트</h1>
+        <p id="chk-desc">선택한 업종에 맞춘 필수 점검 항목입니다.</p>
+      </div>
+      <div class="card">
+        <div class="safety-bar-wrap">
+          <div class="safety-meta">
+            <strong id="chk-status">0 / 0 확인됨</strong>
+            <button type="button" class="btn-link" id="chk-reset">초기화</button>
+          </div>
+          <div class="safety-track"><div class="safety-fill" id="chk-fill"></div></div>
+        </div>
+        <div class="check-list" id="chk-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><strong>BizKit All</strong> · 특정 업종·상호에 묶이지 않는 전 업종 공용 실무 툴킷 (로컬·정적 배포 가능)</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

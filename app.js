@@ -1,0 +1,400 @@
+const fmt = (n) => Math.round(n).toLocaleString("ko-KR");
+const toastEl = document.getElementById("toast");
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+}
+
+const INDUSTRIES = {
+  bakery: {
+    name: "베이커리 · 카페",
+    specialTab: "레시피 배수 (베이커스 %)",
+    specialTitle: "베이커스 % 레시피 배수 계산기",
+    specialDesc: "기준 밀가루 중량(g)만 바꾸면 물·버터·설탕·소금·이스트 중량이 즉시 환산됩니다.",
+    specialView: "sp-bakery",
+    margin: { cost: 1800, pack: 350, fee: 3.5, price: 4800 },
+    bep: { fixed: 4500000, price: 8500, varRate: 38, days: 25 },
+    company: "OO베이커리",
+    site: "행사 답례품 단체 주문",
+    quote: [
+      { name: "소금빵", spec: "개별 포장", qty: 50, price: 3200 },
+      { name: "구움과자 세트", spec: "4구 박스", qty: 20, price: 12000 },
+      { name: "드립커피 케이터링", spec: "보온 디스펜서", qty: 2, price: 45000 }
+    ],
+    checkTitle: "베이커리 · 카페 오픈/위생 체크리스트",
+    checks: [
+      { t: "오븐·발효기·에스프레소 머신 예열 확인", d: "온도·압력 정상 도달 여부 점검" },
+      { t: "냉장·냉동고 온도 및 선입선출 점검", d: "유통기한 임박 재료 우선 사용 표시" },
+      { t: "알레르기 유발 원재료 표시 확인", d: "밀·우유·달걀·견과류 안내표 확인" },
+      { t: "포장재·쇼핑백·냅킨 재고 확인", d: "피크타임 부족 여부 사전 체크" },
+      { t: "POS·배달앱·카드단말기 정상 작동 확인", d: "품절 메뉴 반영 여부 포함" },
+      { t: "매장 조도·음악·청결 최종 점검", d: "진열장 유리·화장실·입구 확인" }
+    ]
+  },
+  electric: {
+    name: "전기 · 조명 · 설비",
+    specialTab: "전력 · SMPS 계산",
+    specialTitle: "전력(250V vs 220V) · SMPS 용량 계산기",
+    specialDesc: "소켓·부속 정격과 국내 실사용 최대 한도, 라인조명 SMPS 권장 용량을 함께 계산합니다.",
+    specialView: "sp-electric",
+    margin: { cost: 12000, pack: 1500, fee: 3, price: 29000 },
+    bep: { fixed: 3800000, price: 180000, varRate: 45, days: 22 },
+    company: "OO전기·조명",
+    site: "거실·주방 조명 교체",
+    quote: [
+      { name: "LED 매입등", spec: "3인치 3000K", qty: 6, price: 12000 },
+      { name: "라인조명 + SMPS 세트", spec: "24V 5m", qty: 1, price: 65000 },
+      { name: "설치 인건비", spec: "기본 1식", qty: 1, price: 150000 }
+    ],
+    checkTitle: "전기 · 조명 작업 전 안전 체크리스트",
+    checks: [
+      { t: "작업 전 분전반 차단기 OFF", d: "해당 회로 차단 및 재투입 방지 확인" },
+      { t: "검전기로 무전압 상태 확인", d: "육안 확인만으로 작업 금지" },
+      { t: "절연장갑·절연 공구 착용", d: "젖은 손·맨손 작업 금지" },
+      { t: "소켓·등기구·어댑터 정격 표시 확인", d: "표기값보다 허용전력 표시 우선" },
+      { t: "변색·녹음·타는 냄새 점검", d: "이상 흔적 시 즉시 사용 중지 및 교체" },
+      { t: "점등 테스트 전 결선·피복 마감 확인", d: "노출부·접지 상태 재확인" }
+    ]
+  },
+  food: {
+    name: "음식점 · 매장",
+    specialTab: "할인 · 실수령 계산",
+    specialTitle: "할인 · 쿠폰 · 배달 수수료 실수령액 계산기",
+    specialDesc: "할인·쿠폰·플랫폼 수수료 적용 후 실제 입금되는 금액을 계산합니다.",
+    specialView: "sp-generic",
+    margin: { cost: 4200, pack: 600, fee: 12, price: 12000 },
+    bep: { fixed: 6000000, price: 18000, varRate: 42, days: 26 },
+    company: "OO식당",
+    site: "단체 도시락 납품",
+    quote: [
+      { name: "시그니처 도시락", spec: "국 포함", qty: 30, price: 11000 },
+      { name: "음료 추가", spec: "500ml", qty: 30, price: 1500 }
+    ],
+    checkTitle: "음식점 오픈 · 위생 체크리스트",
+    checks: [
+      { t: "식자재 신선도·보관 온도 확인", d: "냉장 5°C 이하, 냉동 -18°C 이하" },
+      { t: "조리도구·도마 교차오염 방지 점검", d: "육류·채소용 구분 확인" },
+      { t: "가스 밸브·환기 후드 작동 확인", d: "안전 누출 여부 점검" },
+      { t: "배달 용기·수저·소스 재고 확인", d: "품목 누락 방지 세팅" },
+      { t: "원산지 표시판 및 가격표 확인", d: "변경 메뉴 반영 여부 확인" },
+      { t: "홀 청결·조명·POS 테스트", d: "영수증 용지 잔량 점검" }
+    ]
+  },
+  shop: {
+    name: "쇼핑몰 · 공방",
+    specialTab: "할인 · 실수령 계산",
+    specialTitle: "할인 · 쿠폰 · 마켓 수수료 실수령액 계산기",
+    specialDesc: "할인 행사와 마켓 수수료까지 반영한 실제 정산 금액을 확인합니다.",
+    specialView: "sp-generic",
+    margin: { cost: 9500, pack: 3200, fee: 10, price: 29000 },
+    bep: { fixed: 2500000, price: 32000, varRate: 46, days: 25 },
+    company: "OO스튜디오",
+    site: "거래처 소량 납품",
+    quote: [
+      { name: "시그니처 제품", spec: "기본 패키지", qty: 30, price: 24000 },
+      { name: "선물 포장 추가", spec: "리본·카드", qty: 30, price: 2500 },
+      { name: "배송비", spec: "박스 2건", qty: 2, price: 4000 }
+    ],
+    checkTitle: "쇼핑몰 · 공방 출고 체크리스트",
+    checks: [
+      { t: "상품 옵션·수량·불량 검수", d: "주문서와 실물 일치 재확인" },
+      { t: "파손 방지 완충재·박스 포장 확인", d: "모서리·라벨 훼손 점검" },
+      { t: "송장 오부착 방지 최종 확인", d: "수취인·연락처 일치 확인" },
+      { t: "CS 문의·취소/교환 요청 확인", d: "당일 미답변 문의 점검" },
+      { t: "안전 재고 및 품절 옵션 반영", d: "스토어 재고 수량 동기화" },
+      { t: "정산·세금계산서 발행 일정 확인", d: "거래처 납품 건 기록" }
+    ]
+  },
+  beauty: {
+    name: "미용 · 뷰티 · 서비스",
+    specialTab: "할인 · 실수령 계산",
+    specialTitle: "회원권 · 할인 · 수수료 실수령액 계산기",
+    specialDesc: "할인 프로모션과 예약 플랫폼 수수료 적용 후 실제 수익을 계산합니다.",
+    specialView: "sp-generic",
+    margin: { cost: 8000, pack: 2000, fee: 3.5, price: 55000 },
+    bep: { fixed: 4000000, price: 65000, varRate: 25, days: 24 },
+    company: "OO살롱",
+    site: "웨딩 · 촬영 출장 패키지",
+    quote: [
+      { name: "기본 시술 패키지", spec: "1인 기준", qty: 2, price: 85000 },
+      { name: "추가 케어 옵션", spec: "앰플 포함", qty: 2, price: 25000 }
+    ],
+    checkTitle: "미용 · 뷰티 · 서비스 준비 체크리스트",
+    checks: [
+      { t: "시술 도구 소독·멸균 완료 확인", d: "가위·브러시·기기 위생 점검" },
+      { t: "수건·가운·일회용 소모품 준비", d: "당일 예약 건수 대비 여유 확인" },
+      { t: "당일 예약 목록 및 특이사항 확인", d: "알레르기·민감성 메모 체크" },
+      { t: "제품 유통기한 및 잔량 점검", d: "주요 약제·케어 제품 재고 확인" },
+      { t: "조명·실내 온도·향 관리 확인", d: "고객 대기 공간 정리" },
+      { t: "결제 단말기·리뷰 안내 준비", d: "다음 예약 안내 문자 점검" }
+    ]
+  }
+};
+
+let currentInd = "bakery";
+let quoteRows = [];
+let checkedSet = new Set();
+
+// Tabs
+document.querySelectorAll(".tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.classList.remove("active");
+      t.setAttribute("aria-selected", "false");
+    });
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// Margin calculator
+const mCost = document.getElementById("m-cost");
+const mPack = document.getElementById("m-pack");
+const mFee = document.getElementById("m-fee");
+const mPrice = document.getElementById("m-price");
+function calcMargin() {
+  const cost = Number(mCost.value) || 0;
+  const pack = Number(mPack.value) || 0;
+  const feeRate = (Number(mFee.value) || 0) / 100;
+  const price = Number(mPrice.value) || 0;
+  const feeAmt = price * feeRate;
+  const totalCost = cost + pack + feeAmt;
+  const profit = price - totalCost;
+  const marginRate = price > 0 ? (profit / price) * 100 : 0;
+  const costRate = price > 0 ? ((cost + pack) / price) * 100 : 0;
+  document.getElementById("out-m-totalcost").textContent = `${fmt(totalCost)} 원`;
+  document.getElementById("out-m-profit").textContent = `${fmt(profit)} 원`;
+  document.getElementById("out-m-rate").textContent = `${marginRate.toFixed(1)}%`;
+  document.getElementById("out-m-costrate").textContent = `${costRate.toFixed(1)}%`;
+  document.getElementById("out-m-tip").textContent =
+    profit < 0 ? "적자 구간입니다. 판매가 조정 또는 원가·수수료 절감이 필요합니다."
+      : `판매가 ${fmt(price)}원 중 수수료 약 ${fmt(feeAmt)}원을 제하고 ${fmt(profit)}원이 남습니다.`;
+}
+[mCost, mPack, mFee, mPrice].forEach((el) => el.addEventListener("input", calcMargin));
+document.querySelectorAll("[data-target-margin]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = Number(btn.dataset.targetMargin) / 100;
+    const feeRate = (Number(mFee.value) || 0) / 100;
+    const denom = 1 - target - feeRate;
+    if (denom <= 0.05) return toast("수수료+목표마진이 너무 높습니다.");
+    const rec = Math.ceil(((Number(mCost.value) || 0) + (Number(mPack.value) || 0)) / denom / 100) * 100;
+    mPrice.value = rec;
+    calcMargin();
+    toast(`목표 마진 ${btn.dataset.targetMargin}% 기준 판매가 반영!`);
+  });
+});
+
+// BEP calculator
+const bFixed = document.getElementById("b-fixed");
+const bPrice = document.getElementById("b-price");
+const bVar = document.getElementById("b-var");
+const bDays = document.getElementById("b-days");
+function calcBep() {
+  const fixed = Number(bFixed.value) || 0;
+  const price = Math.max(1, Number(bPrice.value) || 1);
+  const vRate = Math.min(0.99, (Number(bVar.value) || 0) / 100);
+  const days = Math.max(1, Number(bDays.value) || 25);
+  const bepSales = fixed / Math.max(0.01, 1 - vRate);
+  const monthQty = Math.ceil(bepSales / price);
+  document.getElementById("out-b-sales").textContent = `${fmt(bepSales)} 원`;
+  document.getElementById("out-b-monthqty").textContent = `${fmt(monthQty)} 건`;
+  document.getElementById("out-b-daysales").textContent = `${fmt(bepSales / days)} 원`;
+  document.getElementById("out-b-dayqty").textContent = `${Math.ceil(monthQty / days)} 건`;
+}
+[bFixed, bPrice, bVar, bDays].forEach((el) => el.addEventListener("input", calcBep));
+
+// Special 1: Bakery
+function calcBakery() {
+  const f = Number(document.getElementById("bk-flour").value) || 0;
+  const rows = [
+    ["밀가루 (100%)", f, false],
+    ["물 · 우유", f * ((Number(document.getElementById("bk-water").value) || 0) / 100), true],
+    ["버터 · 오일", f * ((Number(document.getElementById("bk-butter").value) || 0) / 100), false],
+    ["설탕", f * ((Number(document.getElementById("bk-sugar").value) || 0) / 100), false],
+    ["소금", f * ((Number(document.getElementById("bk-salt").value) || 0) / 100), false],
+    ["이스트", f * ((Number(document.getElementById("bk-yeast").value) || 0) / 100), false]
+  ];
+  const total = rows.reduce((s, r) => s + r[1], 0);
+  document.getElementById("bk-out").innerHTML = rows.map(([k, v, hl]) => `
+    <div class="kpi ${hl ? "highlight" : ""}"><small>${k}</small><strong>${v.toFixed(v < 30 ? 1 : 0)} g</strong></div>
+  `).join("") + `<div class="kpi highlight" style="grid-column:1/-1"><small>총 반죽 중량</small><strong>${fmt(total)} g</strong></div>`;
+}
+["bk-flour", "bk-water", "bk-butter", "bk-sugar", "bk-salt", "bk-yeast"].forEach((id) =>
+  document.getElementById(id).addEventListener("input", calcBakery)
+);
+
+// Special 2: Electric
+function calcElectric() {
+  const vl = Number(document.getElementById("el-vl").value) || 250;
+  const vr = Number(document.getElementById("el-vr").value) || 220;
+  const a = Number(document.getElementById("el-a").value) || 0;
+  const stripW = Number(document.getElementById("el-strip-w").value) || 0;
+  const wLabel = vl * a;
+  const wReal = vr * a;
+  const smpsMin = Math.ceil(stripW * 1.3);
+  document.getElementById("el-out").innerHTML = `
+    <div class="kpi"><small>표기 기준 (${vl}V)</small><strong>${fmt(wLabel)} W</strong></div>
+    <div class="kpi highlight"><small>실사용 최대 (${vr}V)</small><strong>${fmt(wReal)} W</strong></div>
+    <div class="kpi"><small>80% 연속 권장</small><strong>${fmt(wReal * 0.8)} W</strong></div>
+    <div class="kpi"><small>라인조명 SMPS (30% 여유)</small><strong>${fmt(smpsMin)} W+</strong></div>
+  `;
+}
+["el-vl", "el-vr", "el-a", "el-strip-w"].forEach((id) =>
+  document.getElementById(id).addEventListener("input", calcElectric)
+);
+
+// Special 3: Generic discount/fee
+function calcGeneric() {
+  const p = Number(document.getElementById("gn-price").value) || 0;
+  const d = (Number(document.getElementById("gn-disc").value) || 0) / 100;
+  const c = Number(document.getElementById("gn-coupon").value) || 0;
+  const f = (Number(document.getElementById("gn-fee").value) || 0) / 100;
+  const after = Math.max(0, p * (1 - d) - c);
+  const feeAmt = after * f;
+  const net = after - feeAmt;
+  document.getElementById("gn-out").innerHTML = `
+    <div class="kpi"><small>할인 후 결제금액</small><strong>${fmt(after)} 원</strong></div>
+    <div class="kpi"><small>예상 수수료</small><strong>${fmt(feeAmt)} 원</strong></div>
+    <div class="kpi highlight"><small>실수령 예상액</small><strong>${fmt(net)} 원</strong></div>
+    <div class="kpi"><small>정가 대비 실수령률</small><strong>${p > 0 ? ((net / p) * 100).toFixed(1) : "0.0"}%</strong></div>
+  `;
+}
+["gn-price", "gn-disc", "gn-coupon", "gn-fee"].forEach((id) =>
+  document.getElementById(id).addEventListener("input", calcGeneric)
+);
+
+// Quote builder
+document.getElementById("q-date").value = new Date().toISOString().slice(0, 10);
+const quoteBody = document.getElementById("quote-body");
+const qVat = document.getElementById("q-vat");
+
+function renderQuote() {
+  quoteBody.innerHTML = quoteRows.map((r, i) => `
+    <tr>
+      <td><input type="text" data-q="name" data-i="${i}" value="${r.name.replace(/"/g, "&quot;")}" /></td>
+      <td><input type="text" data-q="spec" data-i="${i}" value="${r.spec.replace(/"/g, "&quot;")}" /></td>
+      <td class="num"><input type="number" data-q="qty" data-i="${i}" value="${r.qty}" min="1" style="width:72px;text-align:right" /></td>
+      <td class="num"><input type="number" data-q="price" data-i="${i}" value="${r.price}" min="0" step="500" style="width:110px;text-align:right" /></td>
+      <td class="num"><strong id="q-amt-${i}">${fmt(r.qty * r.price)}</strong></td>
+      <td class="act"><button type="button" class="del-btn" data-del="${i}">×</button></td>
+    </tr>
+  `).join("");
+  quoteBody.querySelectorAll("input").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const i = Number(inp.dataset.i);
+      const k = inp.dataset.q;
+      quoteRows[i][k] = (k === "qty" || k === "price") ? (Number(inp.value) || 0) : inp.value;
+      document.getElementById(`q-amt-${i}`).textContent = fmt(quoteRows[i].qty * quoteRows[i].price);
+      updateTotals();
+    });
+  });
+  quoteBody.querySelectorAll("[data-del]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      quoteRows.splice(Number(btn.dataset.del), 1);
+      renderQuote();
+    });
+  });
+  updateTotals();
+}
+function updateTotals() {
+  const sub = quoteRows.reduce((s, r) => s + r.qty * r.price, 0);
+  const tax = qVat.checked ? Math.round(sub * 0.1) : 0;
+  document.getElementById("q-sub").textContent = `${fmt(sub)} 원`;
+  document.getElementById("q-tax").textContent = `${fmt(tax)} 원`;
+  document.getElementById("q-total").textContent = `${fmt(sub + tax)} 원`;
+}
+document.getElementById("q-add").addEventListener("click", () => {
+  quoteRows.push({ name: "", spec: "", qty: 1, price: 0 });
+  renderQuote();
+});
+qVat.addEventListener("change", updateTotals);
+document.getElementById("q-print").addEventListener("click", () => window.print());
+document.getElementById("q-copy").addEventListener("click", async () => {
+  const comp = document.getElementById("q-company").value || "공급자";
+  const site = document.getElementById("q-site").value;
+  const phone = document.getElementById("q-phone").value;
+  const date = document.getElementById("q-date").value;
+  const sub = quoteRows.reduce((s, r) => s + r.qty * r.price, 0);
+  const tax = qVat.checked ? Math.round(sub * 0.1) : 0;
+  const text = [
+    `[${comp}] 견적·주문 안내 (${date})`,
+    site ? `건명: ${site}` : "",
+    phone ? `연락처: ${phone}` : "",
+    "--------------------",
+    ...quoteRows.filter(r => r.name).map(r => `- ${r.name}${r.spec ? " (" + r.spec + ")" : ""} × ${r.qty} = ${fmt(r.qty * r.price)}원`),
+    "--------------------",
+    `공급가액: ${fmt(sub)}원`,
+    qVat.checked ? `부가세(10%): ${fmt(tax)}원` : "부가세: 별도",
+    `합계: ${fmt(sub + tax)}원`
+  ].filter(Boolean).join("\n");
+  try { await navigator.clipboard.writeText(text); toast("견적·주문 텍스트를 복사했어요!"); }
+  catch { toast("복사 권한을 확인해 주세요."); }
+});
+
+// Checklist
+const chkList = document.getElementById("chk-list");
+function renderChecks() {
+  const items = INDUSTRIES[currentInd].checks;
+  chkList.innerHTML = items.map((it, i) => `
+    <label class="check-item ${checkedSet.has(i) ? "done" : ""}">
+      <input type="checkbox" data-chk="${i}" ${checkedSet.has(i) ? "checked" : ""} />
+      <span>${it.t}<small>${it.d}</small></span>
+    </label>
+  `).join("");
+  chkList.querySelectorAll("[data-chk]").forEach((cb) => {
+    cb.addEventListener("change", () => {
+      const i = Number(cb.dataset.chk);
+      if (cb.checked) checkedSet.add(i); else checkedSet.delete(i);
+      renderChecks();
+    });
+  });
+  const c = checkedSet.size;
+  document.getElementById("chk-status").textContent =
+    c === items.length ? `${c} / ${items.length} 확인됨 · 준비 완료` : `${c} / ${items.length} 확인됨`;
+  document.getElementById("chk-fill").style.width = `${(c / items.length) * 100}%`;
+}
+document.getElementById("chk-reset").addEventListener("click", () => { checkedSet.clear(); renderChecks(); });
+
+// Apply industry preset
+function applyIndustry(key) {
+  currentInd = key;
+  const ind = INDUSTRIES[key];
+  document.querySelectorAll(".ind-chip").forEach((b) => b.classList.toggle("active", b.dataset.ind === key));
+
+  mCost.value = ind.margin.cost;
+  mPack.value = ind.margin.pack;
+  mFee.value = ind.margin.fee;
+  mPrice.value = ind.margin.price;
+  calcMargin();
+
+  bFixed.value = ind.bep.fixed;
+  bPrice.value = ind.bep.price;
+  bVar.value = ind.bep.varRate;
+  bDays.value = ind.bep.days;
+  calcBep();
+
+  document.getElementById("tab-special-btn").textContent = ind.specialTab;
+  document.getElementById("sp-title").textContent = ind.specialTitle;
+  document.getElementById("sp-desc").textContent = ind.specialDesc;
+  document.querySelectorAll(".special-view").forEach((v) => v.hidden = v.id !== ind.specialView);
+
+  document.getElementById("q-company").value = ind.company;
+  document.getElementById("q-site").value = ind.site;
+  quoteRows = structuredClone(ind.quote);
+  renderQuote();
+
+  document.getElementById("chk-title").textContent = ind.checkTitle;
+  checkedSet.clear();
+  renderChecks();
+}
+
+document.querySelectorAll(".ind-chip").forEach((b) => b.addEventListener("click", () => applyIndustry(b.dataset.ind)));
+
+calcBakery();
+calcElectric();
+calcGeneric();
+applyIndustry("bakery");
