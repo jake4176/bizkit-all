@@ -404,13 +404,128 @@ function applyIndustry(key) {
   renderQuote();
 
   document.getElementById("chk-title").textContent = ind.checkTitle;
+  const wlInd = document.getElementById("wl-ind");
+  if (wlInd) wlInd.value = ind.name;
   checkedSet.clear();
   renderChecks();
 }
 
 document.querySelectorAll(".ind-chip").forEach((b) => b.addEventListener("click", () => applyIndustry(b.dataset.ind)));
 
+// Vault (Pro preview · persisted in localStorage)
+const VAULT_KEY = "bizkit_all_vault_v1";
+const DEFAULT_VAULT = [
+  { ind: "베이커리 · 카페", name: "소금빵", cost: 1350, price: 3200 },
+  { ind: "전기 · 조명 · 설비", name: "LED 매입등 3인치", cost: 6800, price: 12000 },
+  { ind: "쇼핑몰 · 공방", name: "선물 포장 패키지", cost: 1900, price: 3000 }
+];
+let vaultItems = DEFAULT_VAULT;
+try {
+  const saved = JSON.parse(localStorage.getItem(VAULT_KEY) || "null");
+  if (Array.isArray(saved) && saved.length) vaultItems = saved;
+} catch {}
+
+function saveVault() {
+  try { localStorage.setItem(VAULT_KEY, JSON.stringify(vaultItems)); } catch {}
+}
+
+function renderVault() {
+  const tbody = document.getElementById("vault-body");
+  if (!tbody) return;
+  tbody.innerHTML = vaultItems.map((it, i) => {
+    const rate = it.price > 0 ? ((it.price - it.cost) / it.price) * 100 : 0;
+    const cls = rate < 0 ? "bad" : rate < 25 ? "low" : "ok";
+    const lbl = rate < 0 ? "적자 경고" : rate < 25 ? "여유 낮음" : "양호";
+    return `
+      <tr>
+        <td>${it.ind}</td>
+        <td><strong>${it.name}</strong></td>
+        <td class="num"><input type="number" data-vcost="${i}" value="${it.cost}" min="0" step="100" style="width:100px;text-align:right" /></td>
+        <td class="num"><input type="number" data-vprice="${i}" value="${it.price}" min="0" step="100" style="width:100px;text-align:right" /></td>
+        <td class="num"><strong>${rate.toFixed(1)}%</strong></td>
+        <td class="act"><span class="status-chip ${cls}">${lbl}</span></td>
+        <td class="act"><button type="button" class="del-btn" data-vdel="${i}">×</button></td>
+      </tr>
+    `;
+  }).join("");
+
+  tbody.querySelectorAll("[data-vcost]").forEach((inp) => {
+    inp.addEventListener("change", () => {
+      vaultItems[Number(inp.dataset.vcost)].cost = Number(inp.value) || 0;
+      saveVault();
+      renderVault();
+    });
+  });
+  tbody.querySelectorAll("[data-vprice]").forEach((inp) => {
+    inp.addEventListener("change", () => {
+      vaultItems[Number(inp.dataset.vprice)].price = Number(inp.value) || 0;
+      saveVault();
+      renderVault();
+    });
+  });
+  tbody.querySelectorAll("[data-vdel]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      vaultItems.splice(Number(btn.dataset.vdel), 1);
+      saveVault();
+      renderVault();
+    });
+  });
+}
+
+document.getElementById("v-add")?.addEventListener("click", () => {
+  const name = document.getElementById("v-name").value.trim();
+  const cost = Number(document.getElementById("v-cost").value) || 0;
+  const price = Number(document.getElementById("v-price").value) || 0;
+  if (!name) return toast("품목명을 입력해 주세요.");
+  vaultItems.unshift({ ind: INDUSTRIES[currentInd].name, name, cost, price });
+  document.getElementById("v-name").value = "";
+  saveVault();
+  renderVault();
+  toast("내 품목 보관함에 저장했어요.");
+});
+
+// Pricing billing toggle & waitlist
+document.querySelectorAll(".bill-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".bill-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const isYear = btn.dataset.bill === "year";
+    document.getElementById("price-pro").textContent = isYear ? "7,900원" : "9,900원";
+    document.getElementById("price-team").textContent = isYear ? "23,200원" : "29,000원";
+  });
+});
+
+document.querySelectorAll("[data-plan]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.getElementById("wl-plan").value = btn.dataset.plan;
+    document.getElementById("waitlist-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.getElementById("wl-contact")?.focus();
+  });
+});
+
+document.getElementById("wl-submit")?.addEventListener("click", async () => {
+  const plan = document.getElementById("wl-plan").value.trim();
+  const ind = document.getElementById("wl-ind").value.trim();
+  const contact = document.getElementById("wl-contact").value.trim();
+  const pain = document.getElementById("wl-pain").value.trim();
+  if (!contact) return toast("연락처 또는 이메일을 입력해 주세요.");
+  const summary = `[BizKit All 신청]\n플랜: ${plan}\n업종: ${ind}\n연락처: ${contact}\n불편한 점: ${pain || "(미입력)"}`;
+  try {
+    const list = JSON.parse(localStorage.getItem("bizkit_all_waitlist_v1") || "[]");
+    list.unshift({ plan, ind, contact, pain, at: new Date().toISOString() });
+    localStorage.setItem("bizkit_all_waitlist_v1", JSON.stringify(list));
+  } catch {}
+  const st = document.getElementById("wl-status");
+  if (st) {
+    st.hidden = false;
+    st.textContent = "신청 내용이 이 브라우저에 저장되었고, 클립보드에 복사되었습니다.";
+  }
+  try { await navigator.clipboard.writeText(summary); } catch {}
+  toast("신청 내용을 저장·복사했어요.");
+});
+
 calcBakery();
 calcElectric();
 calcGeneric();
 applyIndustry("bakery");
+renderVault();

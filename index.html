@@ -49,7 +49,9 @@
           <button class="tab" data-tab="bep" role="tab" aria-selected="false">손익분기 · 목표매출</button>
           <button class="tab" data-tab="special" role="tab" aria-selected="false" id="tab-special-btn">업종 전용 계산기</button>
           <button class="tab" data-tab="quote" role="tab" aria-selected="false">간편 견적서 · 주문서</button>
+          <button class="tab" data-tab="vault" role="tab" aria-selected="false">내 품목 보관함 <span class="pro-tag">PRO</span></button>
           <button class="tab" data-tab="check" role="tab" aria-selected="false">체크리스트</button>
+          <button class="tab" data-tab="pricing" role="tab" aria-selected="false">요금제 · 도입 문의</button>
         </nav>
       </div>
 
@@ -345,7 +347,51 @@
           </div>
         </section>
 
-        <!-- 5. 체크리스트 -->
+        <!-- 5. 내 품목 보관함 (Pro 미리보기 · localStorage) -->
+        <section class="panel" id="tab-vault">
+          <div class="panel-head">
+            <h1>내 품목 · 단가 보관함 <span class="pro-tag lg">PRO 미리보기</span></h1>
+            <p>매번 새로 입력할 필요 없이 품목·원가·판매가를 저장하고, 원가 인상 시 수익 변화를 즉시 확인합니다.</p>
+          </div>
+          <div class="card">
+            <div class="form-grid-4">
+              <label>품목명
+                <input type="text" id="v-name" placeholder="예: 소금빵 / LED 매입등" />
+              </label>
+              <label>원가 (원)
+                <input type="number" id="v-cost" value="2000" min="0" step="100" />
+              </label>
+              <label>판매가 (원)
+                <input type="number" id="v-price" value="4800" min="0" step="100" />
+              </label>
+              <label style="justify-content:flex-end">
+                <button type="button" class="btn primary" id="v-add">+ 보관함에 저장</button>
+              </label>
+            </div>
+
+            <div class="table-wrap">
+              <table class="quote-table">
+                <thead>
+                  <tr>
+                    <th>업종</th>
+                    <th>품목명</th>
+                    <th class="num">원가</th>
+                    <th class="num">판매가</th>
+                    <th class="num">마진율</th>
+                    <th class="act">상태</th>
+                    <th class="act">삭제</th>
+                  </tr>
+                </thead>
+                <tbody id="vault-body"></tbody>
+              </table>
+            </div>
+            <div class="notice">
+              현재 브라우저에 자동 저장됩니다. <strong>클라우드 백업 · 직원 공유 · 원가 변동 알림</strong>은 Pro 플랜 기능으로 제공 예정입니다.
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. 체크리스트 -->
         <section class="panel" id="tab-check">
           <div class="panel-head">
             <h1 id="chk-title">오픈 · 작업 전 체크리스트</h1>
@@ -360,6 +406,100 @@
               <div class="safety-track"><div class="safety-fill" id="chk-fill"></div></div>
             </div>
             <div class="check-list" id="chk-list"></div>
+          </div>
+        </section>
+        <!-- 7. 요금제 · 수익화 · 얼리버드 문의 -->
+        <section class="panel" id="tab-pricing">
+          <div class="panel-head">
+            <h1>단순 계산기가 아닌, 사장님이 돈 내는 이유</h1>
+            <p>무료 계산기로 유입을 모으고, 반복 업무·손실 방지 기능으로 구독 수익을 만드는 구조입니다.</p>
+          </div>
+
+          <div class="pain-grid">
+            <div class="card pain-card">
+              <span class="pain-kicker">문제 1 · 숨은 적자</span>
+              <h3>원가는 올랐는데 판매가는 그대로</h3>
+              <p>재료비·수수료·부자재가 오를 때마다 어떤 메뉴/품목이 적자인지 놓치는 문제를 실시간 마진 경보로 해결합니다.</p>
+            </div>
+            <div class="card pain-card">
+              <span class="pain-kicker">문제 2 · 반복 입력</span>
+              <h3>매번 카톡으로 견적·단가 복붙</h3>
+              <p>내 품목 보관함과 원클릭 견적서·주문서로 상담 시간을 줄이고 누락·오타 실수를 없앱니다.</p>
+            </div>
+            <div class="card pain-card">
+              <span class="pain-kicker">문제 3 · 업종 파편화</span>
+              <h3>업종마다 따로 쓰는 흩어진 도구</h3>
+              <p>베이커리·전기·매장·쇼핑몰·뷰티가 한 플랫폼에서 각자 필요한 계산기와 체크리스트를 바로 꺼내 씁니다.</p>
+            </div>
+          </div>
+
+          <div class="billing-toggle">
+            <button type="button" class="bill-btn active" data-bill="month">월간 결제</button>
+            <button type="button" class="bill-btn" data-bill="year">연간 결제 <span class="save-badge">20% 할인</span></button>
+          </div>
+
+          <div class="price-grid">
+            <div class="card price-card">
+              <div class="plan-name">Free</div>
+              <div class="plan-price"><strong>0원</strong><span>/ 영구 무료</span></div>
+              <p class="plan-target">대상: 처음 써보는 1인 사장님</p>
+              <ul>
+                <li>5개 업종 프리셋 전환</li>
+                <li>원가·마진·BEP·전용 계산기</li>
+                <li>기본 견적서 텍스트 복사 · 체크리스트</li>
+              </ul>
+              <button type="button" class="btn secondary" data-plan="Free">현재 사용 중</button>
+            </div>
+
+            <div class="card price-card featured">
+              <div class="plan-badge">추천 · 가장 빠른 수익화</div>
+              <div class="plan-name">Pro</div>
+              <div class="plan-price"><strong id="price-pro">9,900원</strong><span>/ 월</span></div>
+              <p class="plan-target">대상: 베이커리 · 공방 · 1인 시공자</p>
+              <ul>
+                <li><strong>내 품목·레시피·단가표 무제한 저장</strong></li>
+                <li>원가 인상 시 적자 품목 자동 표시</li>
+                <li>자사 로고 PDF 견적서 · 거래처 이력</li>
+                <li>클라우드 백업 및 모바일 동기화</li>
+              </ul>
+              <button type="button" class="btn primary" data-plan="Pro">얼리버드 신청하기</button>
+            </div>
+
+            <div class="card price-card">
+              <div class="plan-name">Team / 화이트라벨</div>
+              <div class="plan-price"><strong id="price-team">29,000원</strong><span>/ 월</span></div>
+              <p class="plan-target">대상: 매장 팀 · 시공업체 · 도매/협회</p>
+              <ul>
+                <li>직원 계정 공유 및 권한 관리</li>
+                <li>월간 손익·견적 누적 리포트</li>
+                <li><strong>자사 상호·로고·전용 계산기 커스텀</strong></li>
+                <li>맞춤 세팅 지원 (별도 협의)</li>
+              </ul>
+              <button type="button" class="btn secondary" data-plan="Team / 화이트라벨">도입 문의하기</button>
+            </div>
+          </div>
+
+          <div class="card waitlist-card" id="waitlist-box">
+            <h2>얼리버드 · 맞춤 도입 신청 (수요 검증용)</h2>
+            <p class="hero-sub" style="margin:0 0 16px">실제 결제 연동 전 수요를 확인하는 대기열입니다. 신청 내용은 브라우저에 안전하게 저장되며, 복사해 메일/카톡으로 보낼 수 있습니다.</p>
+            <div class="form-grid-4">
+              <label>관심 플랜
+                <input type="text" id="wl-plan" value="Pro" />
+              </label>
+              <label>업종
+                <input type="text" id="wl-ind" value="베이커리 · 카페" />
+              </label>
+              <label>연락처 또는 이메일
+                <input type="text" id="wl-contact" placeholder="example@email.com" />
+              </label>
+              <label>가장 불편한 업무 한 줄
+                <input type="text" id="wl-pain" placeholder="예: 원가 오를 때 가격 계산" />
+              </label>
+            </div>
+            <div class="quote-actions" style="margin-top:8px">
+              <button type="button" class="btn primary" id="wl-submit">신청 내용 저장 &amp; 복사</button>
+            </div>
+            <div class="notice" id="wl-status" hidden></div>
           </div>
         </section>
       </main>
