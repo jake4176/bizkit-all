@@ -12,7 +12,7 @@ const INDUSTRIES = {
     name: "베이커리 · 카페",
     specialTab: "레시피 배수 (베이커스 %)",
     specialTitle: "베이커스 % 레시피 배수 계산기",
-    specialDesc: "기준 밀가루 중량(g)만 바꾸면 물·버터·설탕·소금·이스트 중량이 즉시 환산됩니다.",
+    specialDesc: "기준 밀가루 중량(g)만 바꾸면 물·버터·설탕·소금·이스트가 즉시 환산됩니다.",
     specialView: "sp-bakery",
     margin: { cost: 1800, pack: 350, fee: 3.5, price: 4800 },
     bep: { fixed: 4500000, price: 8500, varRate: 38, days: 25 },
@@ -37,7 +37,7 @@ const INDUSTRIES = {
     name: "전기 · 조명 · 설비",
     specialTab: "전력 · SMPS 계산",
     specialTitle: "전력(250V vs 220V) · SMPS 용량 계산기",
-    specialDesc: "소켓·부속 정격과 국내 실사용 최대 한도, 라인조명 SMPS 권장 용량을 함께 계산합니다.",
+    specialDesc: "소켓·부속 정격과 국내 실사용 최대 한도, 라인조명 SMPS 권장 용량을 계산합니다.",
     specialView: "sp-electric",
     margin: { cost: 12000, pack: 1500, fee: 3, price: 29000 },
     bep: { fixed: 3800000, price: 180000, varRate: 45, days: 22 },
@@ -137,6 +137,9 @@ let currentInd = "bakery";
 let quoteRows = [];
 let checkedSet = new Set();
 
+const currentToolLabel = document.getElementById("current-tool-label");
+const currentIndBadge = document.getElementById("current-ind-badge");
+
 // Tabs
 document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -148,10 +151,11 @@ document.querySelectorAll(".tab").forEach((btn) => {
     btn.classList.add("active");
     btn.setAttribute("aria-selected", "true");
     document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    currentToolLabel.textContent = btn.textContent;
   });
 });
 
-// Margin calculator
+// Margin calculator + visual bar
 const mCost = document.getElementById("m-cost");
 const mPack = document.getElementById("m-pack");
 const mFee = document.getElementById("m-fee");
@@ -162,17 +166,29 @@ function calcMargin() {
   const feeRate = (Number(mFee.value) || 0) / 100;
   const price = Number(mPrice.value) || 0;
   const feeAmt = price * feeRate;
-  const totalCost = cost + pack + feeAmt;
+  const baseCost = cost + pack;
+  const totalCost = baseCost + feeAmt;
   const profit = price - totalCost;
   const marginRate = price > 0 ? (profit / price) * 100 : 0;
-  const costRate = price > 0 ? ((cost + pack) / price) * 100 : 0;
+  const costRate = price > 0 ? (baseCost / price) * 100 : 0;
+
   document.getElementById("out-m-totalcost").textContent = `${fmt(totalCost)} 원`;
   document.getElementById("out-m-profit").textContent = `${fmt(profit)} 원`;
   document.getElementById("out-m-rate").textContent = `${marginRate.toFixed(1)}%`;
   document.getElementById("out-m-costrate").textContent = `${costRate.toFixed(1)}%`;
   document.getElementById("out-m-tip").textContent =
     profit < 0 ? "적자 구간입니다. 판매가 조정 또는 원가·수수료 절감이 필요합니다."
-      : `판매가 ${fmt(price)}원 중 수수료 약 ${fmt(feeAmt)}원을 제하고 ${fmt(profit)}원이 남습니다.`;
+      : `판매가 ${fmt(price)}원 중 수수료 ${fmt(feeAmt)}원을 제외한 순이익입니다.`;
+
+  // Update visual split bar
+  if (price > 0) {
+    const pCost = Math.max(0, Math.min(100, (baseCost / price) * 100));
+    const pFee = Math.max(0, Math.min(100 - pCost, (feeAmt / price) * 100));
+    const pProfit = Math.max(0, 100 - pCost - pFee);
+    document.getElementById("seg-cost").style.width = `${pCost}%`;
+    document.getElementById("seg-fee").style.width = `${pFee}%`;
+    document.getElementById("seg-profit").style.width = `${pProfit}%`;
+  }
 }
 [mCost, mPack, mFee, mPrice].forEach((el) => el.addEventListener("input", calcMargin));
 document.querySelectorAll("[data-target-margin]").forEach((btn) => {
@@ -184,7 +200,7 @@ document.querySelectorAll("[data-target-margin]").forEach((btn) => {
     const rec = Math.ceil(((Number(mCost.value) || 0) + (Number(mPack.value) || 0)) / denom / 100) * 100;
     mPrice.value = rec;
     calcMargin();
-    toast(`목표 마진 ${btn.dataset.targetMargin}% 기준 판매가 반영!`);
+    toast(`목표 마진 ${btn.dataset.targetMargin}% 판매가로 맞췄어요.`);
   });
 });
 
@@ -207,7 +223,7 @@ function calcBep() {
 }
 [bFixed, bPrice, bVar, bDays].forEach((el) => el.addEventListener("input", calcBep));
 
-// Special 1: Bakery
+// Bakery
 function calcBakery() {
   const f = Number(document.getElementById("bk-flour").value) || 0;
   const rows = [
@@ -227,27 +243,24 @@ function calcBakery() {
   document.getElementById(id).addEventListener("input", calcBakery)
 );
 
-// Special 2: Electric
+// Electric
 function calcElectric() {
   const vl = Number(document.getElementById("el-vl").value) || 250;
   const vr = Number(document.getElementById("el-vr").value) || 220;
   const a = Number(document.getElementById("el-a").value) || 0;
   const stripW = Number(document.getElementById("el-strip-w").value) || 0;
-  const wLabel = vl * a;
-  const wReal = vr * a;
-  const smpsMin = Math.ceil(stripW * 1.3);
   document.getElementById("el-out").innerHTML = `
-    <div class="kpi"><small>표기 기준 (${vl}V)</small><strong>${fmt(wLabel)} W</strong></div>
-    <div class="kpi highlight"><small>실사용 최대 (${vr}V)</small><strong>${fmt(wReal)} W</strong></div>
-    <div class="kpi"><small>80% 연속 권장</small><strong>${fmt(wReal * 0.8)} W</strong></div>
-    <div class="kpi"><small>라인조명 SMPS (30% 여유)</small><strong>${fmt(smpsMin)} W+</strong></div>
+    <div class="kpi"><small>표기 기준 (${vl}V)</small><strong>${fmt(vl * a)} W</strong></div>
+    <div class="kpi highlight"><small>실사용 최대 (${vr}V)</small><strong>${fmt(vr * a)} W</strong></div>
+    <div class="kpi"><small>80% 연속 권장</small><strong>${fmt(vr * a * 0.8)} W</strong></div>
+    <div class="kpi"><small>SMPS (30% 여유)</small><strong>${fmt(Math.ceil(stripW * 1.3))} W+</strong></div>
   `;
 }
 ["el-vl", "el-vr", "el-a", "el-strip-w"].forEach((id) =>
   document.getElementById(id).addEventListener("input", calcElectric)
 );
 
-// Special 3: Generic discount/fee
+// Generic discount/fee
 function calcGeneric() {
   const p = Number(document.getElementById("gn-price").value) || 0;
   const d = (Number(document.getElementById("gn-disc").value) || 0) / 100;
@@ -331,7 +344,7 @@ document.getElementById("q-copy").addEventListener("click", async () => {
     qVat.checked ? `부가세(10%): ${fmt(tax)}원` : "부가세: 별도",
     `합계: ${fmt(sub + tax)}원`
   ].filter(Boolean).join("\n");
-  try { await navigator.clipboard.writeText(text); toast("견적·주문 텍스트를 복사했어요!"); }
+  try { await navigator.clipboard.writeText(text); toast("견적·주문 텍스트를 복사했어요."); }
   catch { toast("복사 권한을 확인해 주세요."); }
 });
 
@@ -364,6 +377,7 @@ function applyIndustry(key) {
   currentInd = key;
   const ind = INDUSTRIES[key];
   document.querySelectorAll(".ind-chip").forEach((b) => b.classList.toggle("active", b.dataset.ind === key));
+  currentIndBadge.textContent = ind.name;
 
   mCost.value = ind.margin.cost;
   mPack.value = ind.margin.pack;
@@ -381,6 +395,8 @@ function applyIndustry(key) {
   document.getElementById("sp-title").textContent = ind.specialTitle;
   document.getElementById("sp-desc").textContent = ind.specialDesc;
   document.querySelectorAll(".special-view").forEach((v) => v.hidden = v.id !== ind.specialView);
+  const activeTab = document.querySelector(".tab.active");
+  if (activeTab) currentToolLabel.textContent = activeTab.textContent;
 
   document.getElementById("q-company").value = ind.company;
   document.getElementById("q-site").value = ind.site;
