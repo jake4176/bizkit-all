@@ -274,13 +274,19 @@ function calcMargin() {
   const marginRate = price > 0 ? (profit / price) * 100 : 0;
   const costRate = price > 0 ? (baseCost / price) * 100 : 0;
 
-  document.getElementById("out-m-totalcost").textContent = `${fmt(totalCost)} 원`;
-  document.getElementById("out-m-profit").textContent = `${fmt(profit)} 원`;
+  const isEn = (typeof bizkitLang !== "undefined" ? bizkitLang : localStorage.getItem("bizkit_lang")) === "en";
+  const unit = isEn ? " KRW" : " 원";
+  document.getElementById("out-m-totalcost").textContent = `${fmt(totalCost)}${unit}`;
+  document.getElementById("out-m-profit").textContent = `${fmt(profit)}${unit}`;
   document.getElementById("out-m-rate").textContent = `${marginRate.toFixed(1)}%`;
   document.getElementById("out-m-costrate").textContent = `${costRate.toFixed(1)}%`;
-  document.getElementById("out-m-tip").textContent =
-    profit < 0 ? "적자 구간입니다. 판매가 조정 또는 원가·수수료 절감이 필요합니다."
-      : `판매가 ${fmt(price)}원 중 수수료 ${fmt(feeAmt)}원을 제외한 순이익입니다.`;
+  document.getElementById("out-m-tip").textContent = isEn
+    ? (profit < 0
+        ? "Operating at a loss. Raise the selling price or reduce cost/fees."
+        : `Net profit after fee (${fmt(feeAmt)} KRW) on a ${fmt(price)} KRW selling price.`)
+    : (profit < 0
+        ? "적자 구간입니다. 판매가 조정 또는 원가·수수료 절감이 필요합니다."
+        : `판매가 ${fmt(price)}원 중 수수료 ${fmt(feeAmt)}원을 제외한 순이익입니다.`);
 
   // Update visual split bar
   if (price > 0) {
@@ -893,6 +899,7 @@ function applyBizkitLang(next) {
   const teamBtn = document.querySelector('[data-plan^="Team"]');
   if (proBtn) proBtn.textContent = BIZKIT_BILLING.paddlePrices.Pro ? d.btn_paddle : d.btn_pro;
   if (teamBtn) teamBtn.textContent = BIZKIT_BILLING.paddlePrices.Team ? d.btn_paddle : d.btn_team;
+  if (typeof calcMargin === "function") calcMargin();
 }
 
 document.querySelectorAll("[data-b-lang]").forEach(btn => {
