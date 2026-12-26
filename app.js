@@ -686,3 +686,175 @@ calcGeneric();
 applyIndustry("bakery");
 renderVault();
 renderWaitlist();
+
+
+/* ---------- KO / EN Language Switch & Paddle Billing v2 ---------- */
+const BIZKIT_LANG_KEY = "bizkit_lang";
+const BIZKIT_BILLING = {
+  paddleClientToken: "live_c64b7b39d6c66087c0410aa1fad",
+  paddleEnvironment: "production",
+  paddlePrices: {
+    Pro: "",   // BizKit All Pro 가격 ID 생성 후 입력 (예: pri_...)
+    Team: ""   // BizKit All Team 가격 ID 생성 후 입력 (예: pri_...)
+  }
+};
+let bizkitPaddleInit = false;
+
+function bizkitPaddleReady() {
+  return Boolean(BIZKIT_BILLING.paddleClientToken && window.Paddle && window.Paddle.Checkout);
+}
+function openBizkitPaddle(plan) {
+  const priceId = BIZKIT_BILLING.paddlePrices[plan];
+  if (!priceId || !bizkitPaddleReady()) return false;
+  if (!bizkitPaddleInit) {
+    try {
+      if (BIZKIT_BILLING.paddleEnvironment === "sandbox" && window.Paddle.Environment) {
+        window.Paddle.Environment.set("sandbox");
+      }
+      window.Paddle.Initialize({ token: BIZKIT_BILLING.paddleClientToken });
+      bizkitPaddleInit = true;
+    } catch { return false; }
+  }
+  window.Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
+  return true;
+}
+
+const BIZKIT_I18N = {
+  ko: {
+    brand_sub: "사장님 실무 대시보드",
+    mode_pill: "중립 · 전 업종 공용",
+    side_footer: "모든 데이터는 내 기기에만 머뭅니다",
+    ind: {
+      bakery: "베이커리 · 카페",
+      electric: "전기 · 조명 · 설비",
+      food: "음식점 · 매장",
+      shop: "쇼핑몰 · 공방",
+      beauty: "미용 · 뷰티 · 서비스",
+      academy: "학원 · 과외",
+      cleaning: "청소 · 이사",
+      auto: "자동차 정비",
+      realestate: "부동산 · 중개"
+    },
+    tabs: {
+      margin: "원가 · 마진 계산",
+      bep: "손익분기 · 목표매출",
+      special: "업종 전용 계산기",
+      quote: "간편 견적서 · 주문서",
+      vault: "내 품목 보관함",
+      check: "체크리스트",
+      pricing: "요금제 · 도입 문의"
+    },
+    h1: {
+      margin: "원가 · 마진 · 판매가 계산기",
+      pricing: "단순 계산기가 아닌, 사장님이 돈 내는 이유"
+    },
+    price_pro: "9,900원",
+    price_team: "29,000원",
+    price_pro_yr: "7,900원",
+    price_team_yr: "23,200원",
+    per_mo: "/ 월",
+    btn_pro: "얼리버드 신청하기",
+    btn_team: "도입 문의하기",
+    btn_paddle: "Paddle로 구독하기"
+  },
+  en: {
+    brand_sub: "Small Business Operations Dashboard",
+    mode_pill: "Neutral · 9 Industries",
+    side_footer: "All data stays locally in your browser",
+    ind: {
+      bakery: "Bakery & Cafe",
+      electric: "Electrical & Lighting",
+      food: "Restaurant & Store",
+      shop: "Online Shop & Studio",
+      beauty: "Beauty & Salon",
+      academy: "Tutoring & Academy",
+      cleaning: "Cleaning & Moving",
+      auto: "Auto Repair",
+      realestate: "Real Estate"
+    },
+    tabs: {
+      margin: "Cost & Margin",
+      bep: "Break-Even & Goal",
+      special: "Industry Calculator",
+      quote: "Quick Quote / Order",
+      vault: "Saved Items Vault",
+      check: "Checklist",
+      pricing: "Pricing & Waitlist"
+    },
+    h1: {
+      margin: "Cost, Margin & Pricing Calculator",
+      pricing: "Built for real margins — not just quick math"
+    },
+    price_pro: "$6.99",
+    price_team: "$19.99",
+    price_pro_yr: "$5.59",
+    price_team_yr: "$15.99",
+    per_mo: "/ mo",
+    btn_pro: "Join Early Access",
+    btn_team: "Contact Sales",
+    btn_paddle: "Subscribe with Paddle"
+  }
+};
+
+let bizkitLang = localStorage.getItem(BIZKIT_LANG_KEY) || ((navigator.language || "ko").toLowerCase().startsWith("ko") ? "ko" : "en");
+
+function applyBizkitLang(next) {
+  bizkitLang = next === "en" ? "en" : "ko";
+  localStorage.setItem(BIZKIT_LANG_KEY, bizkitLang);
+  document.documentElement.lang = bizkitLang;
+  const d = BIZKIT_I18N[bizkitLang];
+
+  document.querySelectorAll("[data-b-lang]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.bLang === bizkitLang);
+  });
+  const brandSmall = document.querySelector(".brand-text small");
+  if (brandSmall) brandSmall.textContent = d.brand_sub;
+  const modePill = document.getElementById("mode-pill");
+  if (modePill) modePill.textContent = d.mode_pill;
+  const footerSpans = document.querySelectorAll(".side-footer span");
+  if (footerSpans[1]) footerSpans[1].textContent = d.side_footer;
+
+  document.querySelectorAll(".ind-chip[data-ind]").forEach(btn => {
+    const key = btn.dataset.ind;
+    const dot = btn.querySelector(".dot");
+    btn.textContent = d.ind[key] || btn.textContent;
+    if (dot) btn.prepend(dot);
+  });
+  document.querySelectorAll(".tab[data-tab]").forEach(btn => {
+    const key = btn.dataset.tab;
+    const proTag = btn.querySelector(".pro-tag");
+    if (d.tabs[key]) {
+      btn.textContent = d.tabs[key] + (proTag ? " " : "");
+      if (proTag) btn.appendChild(proTag);
+    }
+  });
+  const mH1 = document.querySelector("#tab-margin .panel-head h1");
+  if (mH1) mH1.textContent = d.h1.margin;
+  const pH1 = document.querySelector("#tab-pricing .panel-head h1");
+  if (pH1) pH1.textContent = d.h1.pricing;
+
+  const isYear = document.querySelector(".bill-btn.active")?.dataset.bill === "year";
+  const proPriceEl = document.getElementById("price-pro");
+  const teamPriceEl = document.getElementById("price-team");
+  if (proPriceEl) proPriceEl.textContent = isYear ? d.price_pro_yr : d.price_pro;
+  if (teamPriceEl) teamPriceEl.textContent = isYear ? d.price_team_yr : d.price_team;
+
+  const proBtn = document.querySelector('[data-plan="Pro"]');
+  const teamBtn = document.querySelector('[data-plan^="Team"]');
+  if (proBtn) proBtn.textContent = BIZKIT_BILLING.paddlePrices.Pro ? d.btn_paddle : d.btn_pro;
+  if (teamBtn) teamBtn.textContent = BIZKIT_BILLING.paddlePrices.Team ? d.btn_paddle : d.btn_team;
+}
+
+document.querySelectorAll("[data-b-lang]").forEach(btn => {
+  btn.addEventListener("click", () => applyBizkitLang(btn.dataset.bLang));
+});
+document.querySelectorAll('[data-plan="Pro"], [data-plan^="Team"]').forEach(btn => {
+  btn.addEventListener("click", (ev) => {
+    const tier = btn.dataset.plan.startsWith("Team") ? "Team" : "Pro";
+    if (openBizkitPaddle(tier)) {
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+    }
+  }, true);
+});
+applyBizkitLang(bizkitLang);
