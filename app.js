@@ -913,3 +913,146 @@ document.querySelectorAll(".ind-chip, .tab").forEach(el => {
     if (bizkitLang === "en") setTimeout(() => applyBizkitLang("en"), 0);
   });
 });
+
+
+/* ---------- Supabase Auth (Google OAuth + Email/Password) ---------- */
+const BK_SB_URL = "https://accdkjxfjnasmsoixzeq.supabase.co";
+const BK_SB_KEY = "sb_publishable_xN1n4oJIUsh6VFIT5C6F0Q_IlSm9-5J";
+const bkSupabase = (window.supabase && window.supabase.createClient)
+  ? window.supabase.createClient(BK_SB_URL, BK_SB_KEY)
+  : null;
+
+let bkUser = null;
+let bkProfile = null;
+const bkAuthModal = document.getElementById("bk-auth-modal");
+const bkAuthBtn = document.getElementById("bk-btn-auth");
+const bkAuthStatus = document.getElementById("bk-auth-status");
+const bkAuthErr = document.getElementById("bk-auth-err");
+
+function bkShowAuthErr(msg) {
+  if (!bkAuthErr) return;
+  bkAuthErr.textContent = msg;
+  bkAuthErr.hidden = false;
+}
+
+function bkRefreshAuthUI() {
+  const isEn = bizkitLang === "en";
+  if (bkAuthBtn) bkAuthBtn.textContent = bkUser ? (isEn ? "Sign out" : "로그아웃") : (isEn ? "Sign in" : "로그인");
+  if (bkAuthStatus) {
+    if (bkUser) {
+      const plan = bkProfile?.plan ? String(bkProfile.plan).toUpperCase() : "FREE";
+      bkAuthStatus.textContent = `${bkUser.email} · ${plan}`;
+      bkAuthStatus.hidden = false;
+    } else {
+      bkAuthStatus.hidden = true;
+    }
+  }
+  const tMap = isEn ? {
+    "bk-auth-title": "Sign in to BizKit All",
+    "bk-auth-desc": "Sign in to sync your plan across devices. All free calculators work without an account.",
+    "bk-google-label": "Continue with Google",
+    "bk-divider-label": "Or sign in with email",
+    "bk-email-lbl": "Email",
+    "bk-pw-lbl": "Password",
+    "bk-btn-signup": "Sign up",
+    "bk-btn-signin": "Sign in"
+  } : {
+    "bk-auth-title": "BizKit All 로그인",
+    "bk-auth-desc": "로그인하면 플랜 상태가 계정에 연동됩니다. 로그인 없이도 모든 무료 계산기는 그대로 쓸 수 있어요.",
+    "bk-google-label": "Google로 계속하기",
+    "bk-divider-label": "또는 이메일로 로그인",
+    "bk-email-lbl": "이메일",
+    "bk-pw-lbl": "비밀번호",
+    "bk-btn-signup": "회원가입",
+    "bk-btn-signin": "로그인"
+  };
+  for (const [id, text] of Object.entries(tMap)) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+}
+
+async function bkHandleUser(user) {
+  bkUser = user;
+  bkProfile = null;
+  if (user && bkSupabase) {
+    try {
+      const { data } = await bkSupabase.from("profiles").select("plan, ai_credits").eq("id", user.id).single();
+      if (data) bkProfile = data;
+    } catch {}
+    if (bkAuthModal && !bkAuthModal.hidden) bkAuthModal.hidden = true;
+  }
+  bkRefreshAuthUI();
+}
+
+bkAuthBtn?.addEventListener("click", async () => {
+  if (bkUser && bkSupabase) {
+    await bkSupabase.auth.signOut();
+    showToast(bizkitLang === "en" ? "Signed out." : "로그아웃했습니다.");
+    return;
+  }
+  if (bkAuthErr) bkAuthErr.hidden = true;
+  if (bkAuthModal) bkAuthModal.hidden = false;
+});
+document.getElementById("bk-close-auth")?.addEventListener("click", () => { if (bkAuthModal) bkAuthModal.hidden = true; });
+bkAuthModal?.addEventListener("click", (ev) => { if (ev.target === bkAuthModal) bkAuthModal.hidden = true; });
+
+document.getElementById("bk-btn-google")?.addEventListener("click", async () => {
+  if (!bkSupabase) return bkShowAuthErr(bizkitLang === "en" ? "Supabase client not ready." : "Supabase 연결이 준비되지 않았습니다.");
+  const btn = document.getElementById("bk-btn-google");
+  if (bkAuthErr) bkAuthErr.hidden = true;
+  if (btn) btn.disabled = true;
+  try {
+    const { error } = await bkSupabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: "https://jake4176.github.io/bizkit-all/" }
+    });
+    if (error) throw error;
+  } catch (e) {
+    bkShowAuthErr(e.message || "Google sign-in failed.");
+    if (btn) btn.disabled = false;
+  }
+});
+
+async function bkEmailAuth(mode) {
+  if (!bkSupabase) return;
+  const email = document.getElementById("bk-auth-email")?.value.trim() || "";
+  const password = document.getElementById("bk-auth-password")?.value || "";
+  if (!email || password.length < 6) {
+    return bkShowAuthErr(bizkitLang === "en" ? "Enter a valid email and 6+ character password." : "이메일과 6자 이상 비밀번호를 입력해 주세요.");
+  }
+  if (bkAuthErr) bkAuthErr.hidden = true;
+  try {
+    if (mode === "signup") {
+      const { data, error } = await bkSupabase.auth.signUp({ email, password });
+      if (error) throw error;
+      if (data?.session) {
+        bkAuthModal.hidden = true;
+        showToast(bizkitLang === "en" ? "Signed up and logged in!" : "회원가입 및 로그인 완료!");
+      } else {
+        bkShowAuthErr(bizkitLang === "en" ? "Check your email to confirm your account." : "이메일 인증 링크를 확인해 주세요.");
+      }
+    } else {
+      const { error } = await bkSupabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      bkAuthModal.hidden = true;
+      showToast(bizkitLang === "en" ? "Logged in!" : "로그인했습니다!");
+    }
+  } catch (e) {
+    bkShowAuthErr(e.message || "Authentication failed.");
+  }
+}
+document.getElementById("bk-btn-signup")?.addEventListener("click", () => bkEmailAuth("signup"));
+document.getElementById("bk-btn-signin")?.addEventListener("click", () => bkEmailAuth("signin"));
+document.querySelectorAll("[data-b-lang]").forEach(btn => btn.addEventListener("click", () => setTimeout(bkRefreshAuthUI, 0)));
+
+if (bkSupabase) {
+  bkSupabase.auth.getSession().then(({ data }) => bkHandleUser(data?.session?.user || null)).catch(() => bkRefreshAuthUI());
+  bkSupabase.auth.onAuthStateChange((event, session) => {
+    const user = session?.user || null;
+    bkHandleUser(user);
+    if (user && bkAuthModal && (event === "SIGNED_IN" || !bkAuthModal.hidden)) bkAuthModal.hidden = true;
+  });
+} else {
+  bkRefreshAuthUI();
+}

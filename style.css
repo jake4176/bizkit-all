@@ -247,6 +247,110 @@ body {
   background: var(--ink);
   color: #fff;
 }
+.bk-auth-btn {
+  padding: 6px 14px;
+  font-size: 12.5px;
+  border-radius: 999px;
+}
+.bk-auth-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue);
+  background: var(--blue-soft);
+  padding: 5px 11px;
+  border-radius: 999px;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bk-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.bk-modal-backdrop[hidden] { display: none; }
+.bk-modal-card {
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+.bk-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.bk-modal-head h3 { margin: 0; font-size: 18px; color: var(--ink); }
+.bk-modal-close {
+  border: none;
+  background: transparent;
+  font-size: 24px;
+  color: var(--ink-3);
+  cursor: pointer;
+  line-height: 1;
+}
+.bk-modal-desc {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.bk-google-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111827;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bk-google-btn:hover { background: #f9fafb; }
+.bk-google-btn:disabled { opacity: 0.65; cursor: wait; }
+.bk-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.bk-divider::before,
+.bk-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.bk-field-stack { display: flex; flex-direction: column; gap: 10px; }
+.bk-auth-err {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: #dc2626;
+  font-weight: 600;
+}
+.bk-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
 
 .container {
   max-width: 960px;
