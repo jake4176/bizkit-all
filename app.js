@@ -828,6 +828,56 @@ function applyBizkitLang(next) {
       if (proTag) btn.appendChild(proTag);
     }
   });
+
+  // Sidebar section labels & top breadcrumb badge
+  const sideLabels = document.querySelectorAll(".side-label");
+  if (sideLabels[0]) sideLabels[0].textContent = bizkitLang === "en" ? "Industries" : "업종 선택";
+  if (sideLabels[1]) sideLabels[1].textContent = bizkitLang === "en" ? "Tools" : "실무 도구";
+  const activeIndKey = document.querySelector(".ind-chip.active")?.dataset.ind;
+  const activeIndBadge = document.getElementById("current-ind-badge");
+  if (activeIndBadge && activeIndKey && d.ind[activeIndKey]) activeIndBadge.textContent = d.ind[activeIndKey];
+  const activeTabKey = document.querySelector(".tab.active")?.dataset.tab;
+  const activeToolLbl = document.getElementById("current-tool-label");
+  if (activeToolLbl && activeTabKey && d.tabs[activeTabKey]) activeToolLbl.textContent = d.tabs[activeTabKey];
+  const specialTabBtn = document.getElementById("tab-special-btn");
+  if (specialTabBtn) specialTabBtn.textContent = d.tabs.special;
+
+  // Margin panel full localization
+  const marginDesc = document.getElementById("margin-desc");
+  if (marginDesc) marginDesc.textContent = bizkitLang === "en"
+    ? "See your true net profit per unit after ingredients, packaging, and fees."
+    : "재료비·포장비·수수료를 빼고 실제로 남는 순이익을 한눈에 확인하세요.";
+  const heroLabel = document.querySelector("#tab-margin .hero-label");
+  if (heroLabel) heroLabel.textContent = bizkitLang === "en"
+    ? "Net profit per unit"
+    : "1개 판매할 때 남는 돈 (순이익)";
+  const miniSpans = document.querySelectorAll("#tab-margin .mini-stat span");
+  if (miniSpans[0]) miniSpans[0].textContent = bizkitLang === "en" ? "Margin" : "마진율";
+  if (miniSpans[1]) miniSpans[1].textContent = bizkitLang === "en" ? "Cost Ratio" : "원가율";
+  if (miniSpans[2]) miniSpans[2].textContent = bizkitLang === "en" ? "Total Cost (incl. fee)" : "총 원가 (수수료 포함)";
+  const barTitle = document.querySelector("#tab-margin .bar-legend > span");
+  if (barTitle) barTitle.textContent = bizkitLang === "en" ? "Price Breakdown" : "판매가 구성 비율";
+  const legendItems = document.querySelectorAll("#tab-margin .legend-items span");
+  if (legendItems[0]) legendItems[0].innerHTML = `<i class="lg-dot c1"></i>${bizkitLang === "en" ? "Cost & Pack" : "원가·포장"}`;
+  if (legendItems[1]) legendItems[1].innerHTML = `<i class="lg-dot c2"></i>${bizkitLang === "en" ? "Fee" : "수수료"}`;
+  if (legendItems[2]) legendItems[2].innerHTML = `<i class="lg-dot c3"></i>${bizkitLang === "en" ? "Profit" : "순이익"}`;
+  const inputH2 = document.querySelector("#tab-margin .card h2");
+  if (inputH2) inputH2.textContent = bizkitLang === "en" ? "Cost & Price Inputs" : "금액 입력";
+  const mLabels = document.querySelectorAll("#tab-margin .form-grid-4 label");
+  const mLabelText = bizkitLang === "en"
+    ? ["Materials / Unit Cost", "Packaging / Extras", "Card / Platform Fee (%)", "Selling Price"]
+    : ["재료 · 매입 원가 (원)", "포장 · 부자재 · 기타 (원)", "카드 · 플랫폼 수수료 (%)", "판매가 (원)"];
+  mLabels.forEach((lbl, idx) => {
+    const inp = lbl.querySelector("input");
+    if (inp && mLabelText[idx]) {
+      lbl.childNodes[0].textContent = mLabelText[idx] + "\n";
+    }
+  });
+  const quickLbl = document.querySelector("#tab-margin .quick-row .mini-label");
+  if (quickLbl) quickLbl.textContent = bizkitLang === "en"
+    ? "Quick-fit price by target margin"
+    : "목표 마진율로 판매가 바로 맞추기";
+
   const mH1 = document.querySelector("#tab-margin .panel-head h1");
   if (mH1) mH1.textContent = d.h1.margin;
   const pH1 = document.querySelector("#tab-pricing .panel-head h1");
@@ -858,3 +908,8 @@ document.querySelectorAll('[data-plan="Pro"], [data-plan^="Team"]').forEach(btn 
   }, true);
 });
 applyBizkitLang(bizkitLang);
+document.querySelectorAll(".ind-chip, .tab").forEach(el => {
+  el.addEventListener("click", () => {
+    if (bizkitLang === "en") setTimeout(() => applyBizkitLang("en"), 0);
+  });
+});
