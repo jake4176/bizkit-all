@@ -274,7 +274,7 @@ function calcMargin() {
   const marginRate = price > 0 ? (profit / price) * 100 : 0;
   const costRate = price > 0 ? (baseCost / price) * 100 : 0;
 
-  const isEn = (typeof bizkitLang !== "undefined" ? bizkitLang : localStorage.getItem("bizkit_lang")) === "en";
+  const isEn = (document.documentElement.lang || localStorage.getItem("bizkit_lang") || "ko") === "en";
   const unit = isEn ? " KRW" : " 원";
   document.getElementById("out-m-totalcost").textContent = `${fmt(totalCost)}${unit}`;
   document.getElementById("out-m-profit").textContent = `${fmt(profit)}${unit}`;
